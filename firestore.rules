@@ -1,0 +1,127 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: tenants
+    // Fields: id, name, plan, status, tin, logo, trialEndsAt, createdAt
+    //
+    // Collection: users
+    // Fields: uid, name, email, phone, role, tenantId, branchId, status, createdAt
+    //
+    // Collection: tenants/{tenantId}/products
+    // Fields: id, tenantId, name, sku, barcode, category, buyingPrice, sellingPrice, currentStock, minStockLevel, unit, status, createdAt
+    //
+    // Collection: tenants/{tenantId}/sales
+    // Fields: id, tenantId, branchId, reference, customerId, userId, total, paymentMethod, status, createdAt
+    //
+    // Collection: tenants/{tenantId}/suppliers
+    // Fields: id, tenantId, name, phone, category, status, createdAt
+    //
+    // Collection: tenants/{tenantId}/customers
+    // Fields: id, tenantId, name, phone, type, creditLimit, currentBalance, loyaltyPoints, createdAt
+    //
+    // Collection: tenants/{tenantId}/expenses
+    // Fields: id, tenantId, amount, category, description, expenseDate, recordedBy, createdAt
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && 
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+         (request.auth.token.email == "davidmagero22@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function belongsToTenant(tenantId) {
+      return isAuthenticated() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.tenantId == tenantId;
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validation Functions
+    function isValidSupplier(data) {
+      return data.name is string && data.name.size() > 0 &&
+             data.phone is string && data.phone.size() >= 10;
+    }
+
+    function isValidCustomer(data) {
+      return data.name is string && data.name.size() > 0 &&
+             data.phone is string && data.phone.size() >= 10;
+    }
+
+    function isValidExpense(data) {
+      return data.amount is number && data.amount > 0 &&
+             data.category is string && data.category.size() > 0;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isAuthenticated() && request.resource.data.uid == request.auth.uid;
+      allow update: if isOwner(userId) && request.resource.data.role == resource.data.role;
+    }
+
+    match /tenants/{tenantId} {
+      allow read: if belongsToTenant(tenantId) || isAdmin();
+      allow write: if isAdmin();
+
+      match /products/{productId} {
+        allow read: if belongsToTenant(tenantId);
+        allow write: if belongsToTenant(tenantId) && (isAdmin() || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['manager', 'admin']);
+      }
+
+      match /sales/{saleId} {
+        allow read: if belongsToTenant(tenantId);
+        allow create: if belongsToTenant(tenantId);
+        allow update, delete: if belongsToTenant(tenantId) && isAdmin();
+      }
+
+      match /suppliers/{supplierId} {
+        allow read: if belongsToTenant(tenantId);
+        allow create: if belongsToTenant(tenantId) && isValidSupplier(request.resource.data);
+        allow update: if belongsToTenant(tenantId) && isValidSupplier(request.resource.data);
+        allow delete: if belongsToTenant(tenantId) && isAdmin();
+      }
+
+      match /customers/{customerId} {
+        allow read: if belongsToTenant(tenantId);
+        allow create: if belongsToTenant(tenantId) && isValidCustomer(request.resource.data);
+        allow update: if belongsToTenant(tenantId) && isValidCustomer(request.resource.data);
+        allow delete: if belongsToTenant(tenantId) && isAdmin();
+      }
+
+      match /expenses/{expenseId} {
+        allow read: if belongsToTenant(tenantId);
+        allow create: if belongsToTenant(tenantId) && isValidExpense(request.resource.data);
+        allow update: if belongsToTenant(tenantId) && isValidExpense(request.resource.data);
+        allow delete: if belongsToTenant(tenantId) && isAdmin();
+      }
+    }
+
+    match /{path=**}/test/connection {
+      allow read: if true;
+    }
+  }
+}

@@ -1,0 +1,119 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "A user of the PRIMESTOCK BMS system.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["admin", "manager", "cashier"] },
+        "tenantId": { "type": "string" },
+        "status": { "type": "string", "enum": ["active", "inactive"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "name", "email", "role", "tenantId"]
+    },
+    "Tenant": {
+      "title": "Tenant",
+      "description": "A business entity (tenant) in the multi-tenant system.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "plan": { "type": "string", "enum": ["micro", "starter", "business", "enterprise"] },
+        "status": { "type": "string", "enum": ["active", "suspended", "trial"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "plan", "status"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "An inventory item.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "tenantId": { "type": "string" },
+        "name": { "type": "string" },
+        "sku": { "type": "string" },
+        "sellingPrice": { "type": "number" },
+        "currentStock": { "type": "number" }
+      },
+      "required": ["id", "tenantId", "name", "sellingPrice", "currentStock"]
+    },
+    "Sale": {
+      "title": "Sale",
+      "description": "A sales transaction.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "tenantId": { "type": "string" },
+        "total": { "type": "number" },
+        "paymentMethod": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "tenantId", "total", "paymentMethod"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "A business customer.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "tenantId": { "type": "string" },
+        "name": { "type": "string" },
+        "phone": { "type": "string" }
+      },
+      "required": ["id", "tenantId", "name", "phone"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "A business expense.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "tenantId": { "type": "string" },
+        "amount": { "type": "number" },
+        "category": { "type": "string" }
+      },
+      "required": ["id", "tenantId", "amount", "category"]
+    },
+    "Supplier": {
+      "title": "Supplier",
+      "description": "A product vendor.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "tenantId": { "type": "string" },
+        "name": { "type": "string" },
+        "phone": { "type": "string" }
+      },
+      "required": ["id", "tenantId", "name", "phone"]
+    },
+    "BillingHistory": {
+      "title": "BillingHistory",
+      "description": "A billing transaction history.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "tenantId": { "type": "string" },
+        "amount": { "type": "number" },
+        "status": { "type": "string" },
+        "reference": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "tenantId", "amount", "status", "reference"]
+    }
+  },
+  "firestore": {
+    "tenants/{tenantId}": { "schema": "Tenant", "description": "Tenant configuration" },
+    "users/{userId}": { "schema": "User", "description": "User profiles" },
+    "tenants/{tenantId}/products/{productId}": { "schema": "Product", "description": "Inventory products" },
+    "tenants/{tenantId}/sales/{saleId}": { "schema": "Sale", "description": "Sales transactions" },
+    "tenants/{tenantId}/customers/{customerId}": { "schema": "Customer", "description": "Customers" },
+    "tenants/{tenantId}/expenses/{expenseId}": { "schema": "Expense", "description": "Expenses" },
+    "tenants/{tenantId}/suppliers/{supplierId}": { "schema": "Supplier", "description": "Suppliers" },
+    "tenants/{tenantId}/billingHistory/{historyId}": { "schema": "BillingHistory", "description": "Billing history" }
+  }
+}
